@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 触屏硬化：禁双指缩放（游戏不需要；双击缩放已由 CSS touch-action 消灭）+ 安全区适配（刘海屏） -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>海战大乱斗</title>
+<link rel="stylesheet" href="style.css?v=32">
+<!-- PWA：加到主屏幕后独立全屏运行（无浏览器地址栏/手势误触）。
+     无 Service Worker：局域网 http 非安全上下文注册不了，且 SW 缓存会吃掉 ?v= 版本刷新；
+     Chrome 108+/iOS Safari 均已不要求 SW 即可安装 → manifest 直接生效 -->
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<meta name="theme-color" content="#17304F">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+
+  <!-- 背景装饰 -->
+  <div class="sun"></div>
+  <svg class="cloud c1" viewBox="0 0 120 50"><g fill="#fff"><ellipse cx="35" cy="32" rx="26" ry="16"/><ellipse cx="62" cy="20" rx="24" ry="18"/><ellipse cx="88" cy="33" rx="22" ry="13"/></g></svg>
+  <svg class="cloud c2" viewBox="0 0 120 50"><g fill="#fff"><ellipse cx="38" cy="34" rx="24" ry="14"/><ellipse cx="66" cy="24" rx="20" ry="15"/><ellipse cx="88" cy="35" rx="18" ry="11"/></g></svg>
+  <svg class="cloud c3" viewBox="0 0 120 50"><g fill="#fff"><ellipse cx="40" cy="32" rx="22" ry="13"/><ellipse cx="66" cy="24" rx="18" ry="14"/><ellipse cx="84" cy="34" rx="15" ry="10"/></g></svg>
+  <div class="wave wave-1"></div>
+  <div class="wave wave-2"></div>
+  <div class="wave wave-3"></div>
+  <svg class="gull g1" viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 8 Q18 1 23 8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+  <svg class="gull g2" viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 8 Q18 1 23 8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+
+  <div class="wrap">
+
+    <!-- ═══ 屏幕① 主菜单 ═══ -->
+    <section id="screen-menu" class="screen on">
+      <h1>⚓ 海战大乱斗 ⚓</h1>
+      <div class="sub"><span>9×9 海域 · 5 艘战舰 · 一回合一发 · 全歼对方舰队获胜</span></div>
+
+      <div class="modes">
+        <div class="mode" id="card-pve">
+          <h3>🤖 人机对战</h3>
+          <p>浏览器内即刻开战，无需联网。对手是最强 AI：全盘概率推算 + 沉船锁定，摆好舰队就出击！</p>
+          <button id="btn-start-pve" class="btn btn-main btn-block">🎮 开始游戏</button>
+        </div>
+        <div class="mode" id="card-pvp">
+          <h3>⚓ 1v1 局域网对战</h3>
+          <p>房主「创建房间」后把链接发给朋友；朋友点「加入房间」。同一 WiFi 手机也能玩，零安装。</p>
+          <!-- 首页动态互斥：无房=创建房间 / 有房=加入房间（game.js 按房间状态切换） -->
+          <button id="btn-pvp-host" class="btn btn-main btn-block">🏰 创建房间</button>
+          <button id="btn-pvp-join" class="btn btn-main btn-block" hidden>➕ 加入房间</button>
+          <div id="pvp-busy" class="pvp-busy" hidden>⏳ 房间对战中，稍后再来</div>
+        </div>
+      </div>
+
+      <div class="note">击沉对方全部 5 艘战舰（15 格）即获胜 · 命中不连发，严格轮流开炮</div>
+    </section>
+
+    <!-- ═══ 屏幕② 布阵 ═══ -->
+    <section id="screen-place" class="screen">
+      <div class="turn">
+        <span id="place-tip">🛠 布阵：点下方选船，再点海域放置 · 右键或 R 旋转</span>
+        <span id="net-status" class="net-pill" hidden></span>
+      </div>
+      <!-- 房主邀请链接：创建对局后展示，复制发给朋友 -->
+      <div id="invite-row" class="invite-row" hidden>
+        <span class="invite-label">🔗 发给朋友：</span>
+        <span id="invite-url" class="invite-url"></span>
+        <button id="btn-copy-invite" class="btn btn-ghost">📋 复制</button>
+      </div>
+      <div class="boards">
+        <div class="panel mine">
+          <h2>🛡️ 我方海域</h2>
+          <div class="grid" id="place-grid"></div>
+          <div class="fleet" id="place-fleet"></div>
+        </div>
+      </div>
+      <!-- PvP 单人等待层：中央大字动效盖住棋盘，对方进来后揭开布阵 -->
+      <div id="wait-cover" class="wait-cover" hidden>
+        <div class="wait-title">等待其他玩家进入<span class="dots"><i>·</i><i>·</i><i>·</i></span></div>
+        <div class="wait-sub">链接已就绪，发给朋友吧 ⚓</div>
+      </div>
+      <div class="actions">
+        <button id="btn-rotate" class="btn btn-ghost">🔄 旋转 (R)</button>
+        <button id="btn-random" class="btn btn-ghost">🎲 一键随机</button>
+        <button id="btn-fight" class="btn btn-main" disabled>🔫 开战！</button>
+        <button id="btn-place-back" class="btn btn-ghost">← 返回</button>
+      </div>
+      <div class="note">船只能横竖放置，不能出界或重叠；船与船可以紧贴 · 点已放的船可拿起重摆</div>
+    </section>
+
+    <!-- ═══ 屏幕③ 对局 ═══ -->
+    <section id="screen-battle" class="screen">
+      <div class="battle-top">
+        <div class="bt-left">
+          <div class="mini-pill" id="round-label">第 1 轮</div>
+          <div class="mini-pill" id="stats-mini">炮 0 · 中 0 · 沉 0</div>
+          <div class="toggle-row">
+            <div class="audio-drop" id="drop-sfx">
+              <button id="btn-sfx" class="icon-btn" title="音效音量">🔊</button>
+              <div class="drop-menu" data-kind="sfx">
+                <button data-lv="low">🔉 <span>低</span></button>
+                <button data-lv="mid">🔊 <span>中</span></button>
+                <button data-lv="high">📢 <span>高</span></button>
+                <button data-lv="mute">🔇 <span>静音</span></button>
+              </div>
+            </div>
+            <div class="audio-drop" id="drop-bgm">
+              <button id="btn-bgm" class="icon-btn" title="音乐音量">🔇</button>
+              <div class="drop-menu" data-kind="bgm">
+                <button data-lv="low">🔉 <span>低</span></button>
+                <button data-lv="mid">🔊 <span>中</span></button>
+                <button data-lv="high">📢 <span>高</span></button>
+                <button data-lv="mute">🔇 <span>关</span></button>
+              </div>
+            </div>
+          </div>
+          <button id="btn-resign" class="btn btn-ghost">🏳 认输</button>
+        </div>
+      </div>
+      <div id="turn-banner">
+        <div class="fx-dim"></div>
+        <div class="fx-glow"></div>
+        <div class="fx-ring"></div>
+        <span id="turn-banner-text">YOUR TURN</span>
+        <span class="spark s1">✦</span>
+        <span class="spark s2">✦</span>
+        <span class="spark s3">✦</span>
+        <span class="spark s4">✦</span>
+        <span class="spark s5">✦</span>
+      </div>
+
+      <div class="boards">
+        <div class="panel enemy">
+          <div class="panel-top">
+            <div class="tmount" id="turret-enemy"></div>
+            <h2>🎯 敌方海域</h2>
+            <span></span>
+          </div>
+          <div class="grid" id="enemy-grid"></div>
+          <div class="fleet" id="enemy-fleet"></div>
+          <div class="item-bar" id="item-bar-enemy"></div>
+        </div>
+        <div class="panel mine">
+          <div class="panel-top">
+            <span></span>
+            <h2>🛡️ 我方海域</h2>
+            <div class="tmount" id="turret-mine"></div>
+          </div>
+          <div class="grid" id="my-grid"></div>
+          <div class="fleet" id="my-fleet"></div>
+          <div class="item-bar" id="item-bar"></div>
+        </div>
+      </div>
+
+      <div class="note">击沉只提示船的尺寸 · 已打过的格子不可再打 · 对局结束后亮出敌方布阵复盘</div>
+    </section>
+
+  </div>
+
+  <!-- 结算浮层 -->
+  <div class="overlay" id="overlay">
+    <div class="over-card">
+      <div class="over-title" id="over-title">🎉 胜利！</div>
+      <div class="over-sub" id="over-sub"></div>
+      <div class="over-stats" id="over-stats"></div>
+      <div class="over-btns">
+        <button id="btn-rematch" class="btn btn-main">🔄 再来一局</button>
+        <button id="btn-home" class="btn btn-ghost">🏠 返回主页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加入他人对局弹窗（file:// 直开本页时用：输入房主地址后跳转房主服务） -->
+  <div class="overlay" id="join-dialog">
+    <div class="over-card join-card">
+      <div class="over-title">➕ 加入他人对局</div>
+      <div class="over-sub">请房主把他的链接发给你（形如 http://192.168.1.5:8080/）。<br>粘贴或输入地址：</div>
+      <input id="join-addr" class="join-input" type="text" placeholder="192.168.1.5:8080" autocomplete="off">
+      <div class="over-btns">
+        <button id="btn-join-confirm" class="btn btn-main">🔗 去加入</button>
+        <button id="btn-join-cancel" class="btn btn-ghost">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="engine.js?v=15"></script>
+  <script src="ai.js?v=15"></script>
+  <script src="sprites.js?v=15"></script>
+  <script src="sound.js?v=16"></script>
+  <script src="net.js?v=7"></script>
+  <script src="game.js?v=48"></script>
+</body>
+</html>

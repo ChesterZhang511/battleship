@@ -1,0 +1,1090 @@
+/* ═══════════════════════════════════════════════
+   海战大乱斗 · 主样式（卡通海洋风，视觉与 preview.html 定稿一致）
+   ═══════════════════════════════════════════════ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #17304F;
+  --sun: #FFD93D;
+  --panel: #FDF9EC;
+  --panel-edge: #E8D9A0;
+  --cell-a: #C9EDFB;
+  --cell-b: #9FD9F0;
+  --danger: #E14B4B;
+  /* 棋盘尺寸令牌：移动端媒体查询只改这三个值，格子/船/幽灵/火光全部跟随 */
+  --cell: 44px;
+  --gap: 3px;
+  --lab: 24px;
+}
+
+/* 注册尺寸令牌为可动画属性（不支持 @property 的浏览器退化为瞬时缩放） */
+@property --cell { syntax: '<length>'; inherits: true; initial-value: 44px; }
+@property --gap  { syntax: '<length>'; inherits: true; initial-value: 3px; }
+@property --lab  { syntax: '<length>'; inherits: true; initial-value: 24px; }
+
+body {
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* 触屏（平板/手机）适配：消灭点按高亮闪灰 + 全局禁双击缩放（快速连点格子不触发页面缩放）；
+     文本类元素再单独放开 user-select 供复制邀请链接等场景 */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* B0 触摸硬化：禁下拉刷新/滚动链回弹（点棋盘误拖页面）+ 禁全局选中/长按呼出（iOS） */
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  background: linear-gradient(180deg,
+    #BEE9FF 0%, #7CD4F5 34%,
+    #35B6E8 44%, #1E8FD0 62%, #0F6FB8 100%);
+  background-attachment: fixed;
+}
+
+/* ───── 背景装饰 ───── */
+.sun {
+  position: fixed; top: 36px; right: 56px;
+  width: 88px; height: 88px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #FFF3C4, #FFD93D 65%);
+  box-shadow: 0 0 50px 14px rgba(255,224,130,.75),
+              0 0 110px 40px rgba(255,224,130,.35);
+}
+.cloud { position: fixed; opacity: .95; animation: cloudMove linear infinite; }
+.c1 { top: 70px;  left: -160px; width: 160px; animation-duration: 70s; }
+.c2 { top: 150px; left: -120px; width: 115px; animation-duration: 95s; animation-delay: -32s; opacity: .8; }
+.c3 { top: 36px;  left: -95px;  width: 95px;  animation-duration: 120s; animation-delay: -66s; opacity: .7; }
+@keyframes cloudMove { to { transform: translateX(120vw); } }
+
+.wave {
+  position: fixed; left: 0; right: 0; height: 60px;
+  background-repeat: repeat-x; background-size: 120px 60px;
+  pointer-events: none;
+}
+.wave-1 { top: calc(44% - 34px); opacity: .7;  animation: waveShift 7s  linear infinite; }
+.wave-2 { top: calc(44% - 12px); opacity: .45; animation: waveShift 11s linear infinite reverse; }
+.wave-3 { top: 68%;             opacity: .14; animation: waveShift 13s linear infinite; }
+.wave-1, .wave-3 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 24 Q30 8 60 24 T120 24 V60 H0 Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E");
+}
+.wave-2 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 26 Q30 10 60 26 T120 26 V60 H0 Z' fill='%23BDE8FF' fill-opacity='0.6'/%3E%3C/svg%3E");
+}
+@keyframes waveShift { from { background-position: 0 0; } to { background-position: -120px 0; } }
+
+.gull { position: fixed; top: 128px; left: -60px; width: 34px; animation: cloudMove 46s linear infinite; }
+.gull.g2 { top: 92px; animation-duration: 60s; animation-delay: -20s; opacity: .85; }
+
+/* ───── 页面骨架与屏幕切换 ───── */
+.wrap { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 30px 20px 70px; }
+.screen { display: none; }
+.screen.on { display: block; }
+
+h1 {
+  text-align: center; font-size: 46px; font-weight: 900; color: #fff;
+  letter-spacing: 3px; transform: rotate(-2deg);
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink),
+               2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink),
+               0 8px 0 rgba(11,42,73,.35);
+}
+.sub { text-align: center; margin-top: 16px; }
+.sub span {
+  display: inline-block; background: rgba(255,255,255,.92);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 7px 20px;
+  font-weight: 700; font-size: 13px; transform: rotate(1deg);
+  box-shadow: 0 3px 0 rgba(23,48,79,.25);
+}
+
+/* ───── 菜单：模式卡片 ───── */
+.modes { display: flex; gap: 22px; justify-content: center; align-items: stretch; flex-wrap: wrap; margin: 34px 0 6px; }
+.mode {
+  flex: 0 1 330px; background: rgba(255,255,255,.92);
+  border: 3px solid var(--ink); border-radius: 22px; padding: 18px 20px;
+  box-shadow: 0 6px 0 rgba(23,48,79,.28);
+  display: flex; flex-direction: column;      /* 沉底对齐：按钮区推到卡片底 */
+}
+.mode h3 { font-size: 19px; margin-bottom: 6px; }
+.mode p { font-size: 13px; color: #4A6785; margin-bottom: 12px; line-height: 1.6; }
+/* 卡内底部区块（按钮/提示）统一贴底：不同卡片文案高度差异被上方吸收 */
+.mode .btn-block, .mode .pvp-btns { margin-top: auto; }
+.pvp-busy {
+  margin-top: auto; padding: 10px 0 2px; text-align: center;
+  font-weight: 800; font-size: 14px; color: #4A6785;
+}
+.pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill {
+  padding: 6px 14px; border-radius: 999px; border: 2px solid var(--ink);
+  font-weight: 700; font-size: 13px; cursor: pointer; user-select: none;
+}
+.pill.on { background: var(--sun); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+.pill:not(.on) { background: #EAF6FE; }
+.mode.locked { filter: grayscale(.35); opacity: .78; }
+.mode.locked .pills { pointer-events: none; }
+.btn-block { width: 100%; margin-top: 14px; }
+
+/* ───── 回合气泡 / 顶部小信息 ───── */
+.turn { text-align: center; margin: 28px 0 18px; }
+.turn span {
+  display: inline-block; background: #fff; border: 3px solid var(--ink);
+  border-radius: 999px; padding: 10px 26px; font-weight: 800; font-size: 16px;
+  box-shadow: 0 5px 0 rgba(23,48,79,.25);
+  animation: bob 2.4s ease-in-out infinite;
+}
+/* 1v1 网络状态条（布阵页，仅 PvP 显示）：药丸小一号、不随气泡浮动 */
+.net-pill {
+  display: inline-block; margin-left: 10px; padding: 8px 18px !important;
+  font-size: 13px !important; font-weight: 700;
+  background: var(--aim); animation: none !important;
+}
+/* 1v1 双入口按钮（创建对局 / 加入他人对局） */
+.pvp-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+/* 房主邀请链接行：布阵页 turn 栏下方，链接等宽字体好复制 */
+.invite-row {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 8px; margin: 0 0 16px; position: relative; z-index: 31; /* 高于等待层：等待中也要能复制 */
+}
+.invite-row .invite-label { font-weight: 800; font-size: 14px; }
+.invite-row .invite-url {
+  font: 700 14px/1.2 Consolas, "Courier New", monospace;
+  background: #fff; border: 2.5px solid var(--ink); border-radius: 10px;
+  padding: 8px 14px; max-width: 340px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(23,48,79,.18);
+  animation: bob 2.4s ease-in-out infinite;
+  user-select: text; -webkit-user-select: text; /* 正文禁选中，但链接要能手动选择复制 */
+}
+/* B0 触屏硬化的选中例外：输入框也要放开（全局 user-select:none 会连输入选中一起禁） */
+input, .join-input { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.invite-row .btn { padding: 8px 16px; font-size: 14px; }
+/* 加入对局弹窗：小卡片 + 地址输入框 */
+.join-card { padding: 26px 30px; }
+.join-card .join-input {
+  display: block; width: 100%; margin: 16px 0 18px;
+  font: 700 16px/1.4 Consolas, "Courier New", monospace; color: var(--ink);
+  background: #fff; border: 3px solid var(--ink); border-radius: 12px;
+  padding: 12px 16px; outline: none;
+  box-shadow: inset 0 3px 0 rgba(23,48,79,.12);
+}
+.join-card .join-input:focus { border-color: #FF8A2A; box-shadow: 0 0 0 4px rgba(255,217,61,.4); }
+
+/* ───── PvP 单人等待层：盖住布阵棋盘，中央大字动效 ─────
+   挂在面板容器上（inset:0 只盖棋盘面板，不漫到顶部提示栏/邀请行） */
+#screen-place .boards { position: relative; }
+/* 布阵页单面板：严格视觉居中（等宽容器 + 面板居中放置，不受 flex 收缩影响） */
+#screen-place .boards { justify-content: center; }
+#screen-place .panel.mine { margin-left: auto; margin-right: auto; }
+/* 顶栏（提示气泡+网络药丸）整体打包居中，消除"气泡右漂"的斜向张力 */
+#screen-place .turn { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; }
+#screen-place .turn span { margin: 0; }
+.wait-cover {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; border-radius: 20px; overflow: hidden;
+  /* 整体虚化不可用：毛玻璃模糊透出底下棋盘 + 半透亮罩，明确"现在还不能操作" */
+  background: rgba(243, 250, 255, .42);
+  backdrop-filter: blur(7px) saturate(.75);
+  -webkit-backdrop-filter: blur(7px) saturate(.75);
+  cursor: progress;
+  animation: waitFadeIn .4s ease-out;
+}
+@keyframes waitFadeIn { from { opacity: 0; } }
+.wait-title {
+  position: relative; color: var(--ink); font-size: 34px; font-weight: 900; letter-spacing: 3px;
+  text-shadow: 0 2px 0 rgba(255,255,255,.7), 0 6px 18px rgba(23,48,79,.35);
+  padding: 4px 10px; overflow: hidden; white-space: nowrap;
+}
+/* 大字扫光：斜向亮带周期掠过文字 */
+.wait-title::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,243,196,.9) 50%, transparent 62%);
+  transform: translateX(-120%);
+  animation: waitShine 2.6s ease-in-out infinite;
+}
+@keyframes waitShine { 55%, 100% { transform: translateX(120%); } }
+/* 逐点省略号：三点错峰呼吸 */
+.wait-title .dots i {
+  font-style: normal; animation: waitDot 1.4s ease-in-out infinite;
+}
+.wait-title .dots i:nth-child(2) { animation-delay: .2s; }
+.wait-title .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes waitDot { 0%, 60%, 100% { opacity: .15; } 30% { opacity: 1; } }
+.wait-sub {
+  color: #2A5478; font-size: 15px; font-weight: 700;
+  animation: bob 2.4s ease-in-out infinite;
+}
+.turn span.danger { background: #FFE3E0; border-color: #B33A3A; color: #8E2323; }
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%      { transform: translateY(-7px) rotate(1deg); }
+}
+
+.battle-top { display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin: 12px 0 10px; flex-wrap: wrap; }
+.bt-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1 1 auto; }
+#screen-battle .note { display: none; } /* 对局屏不放说明条：规则在主菜单已有，给炮台腾位 */
+
+/* 回合交接动效：YOUR TURN / ENEMY TURN（1.4s 战斗播报级：暗场 + 光爆 + 双冲击环 + 星火 + 主字）
+   悬浮层不占布局；桌面定位屏幕正中央，手机定位操作大棋盘正中央（JS 计算） */
+#turn-banner {
+  position: fixed; left: 50%; top: 50%; z-index: 45;
+  transform: translate(-50%,-50%);
+  display: grid; place-items: center;
+  pointer-events: none; user-select: none; white-space: nowrap;
+  --fx: var(--sun);
+}
+#turn-banner.enemy { --fx: #FF6B5E; }
+#turn-banner > * { grid-area: 1 / 1; }
+
+/* 暗场：四周压暗聚焦。
+   ⚠ 平板合成器优化：元素尺寸从 300vmax 降到 260vmin（仍是"盖满屏"的物理尺寸）——
+   超大层 + 动画在移动端浏览器（尤其荣耀/华为自带浏览器）会触发位图重建，
+   表现为命中时"整页突然缩一下"。小层 + will-change 固定合成层后不再重采样。 */
+#turn-banner .fx-dim {
+  position: absolute; left: 50%; top: 50%;
+  width: 260vmin; height: 260vmin;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(circle 900px at 50% 50%,
+    rgba(7,17,31,0) 0, rgba(7,17,31,0) 14%, rgba(7,17,31,.68) 100%);
+  opacity: 0;
+  will-change: opacity; /* 只动 opacity：整层预提升为独立合成层，动画不重排/重采样 */
+}
+/* 中心光爆 */
+#turn-banner .fx-glow {
+  position: absolute; left: 50%; top: 50%;
+  width: 620px; height: 340px;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(closest-side, var(--fx), transparent 70%);
+  opacity: 0; filter: blur(6px);
+}
+/* 冲击环（本体 + ::after 第二环错峰） */
+#turn-banner .fx-ring, #turn-banner .fx-ring::after {
+  position: absolute; left: 50%; top: 50%;
+  width: 120px; height: 120px; border-radius: 50%;
+  transform: translate(-50%,-50%);
+  border: 4px solid var(--fx); opacity: 0;
+}
+#turn-banner .fx-ring::after { content: ""; border-width: 2.5px; }
+/* 主字 */
+#turn-banner-text {
+  font-weight: 900; font-size: 56px; letter-spacing: 8px;
+  color: var(--fx);
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink),
+               2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink),
+               0 8px 0 rgba(11,42,73,.3);
+  opacity: 0;
+}
+/* 星火 */
+#turn-banner .spark {
+  position: absolute; font-size: 20px; color: #fff; opacity: 0;
+  text-shadow: 0 0 6px var(--fx), 1px 1px 0 var(--ink);
+}
+#turn-banner .spark.s1 { left: -6%; top: -14%; font-size: 22px; }
+#turn-banner .spark.s2 { right: -8%; top: 12%; font-size: 18px; }
+#turn-banner .spark.s3 { left: 30%; bottom: -26%; font-size: 16px; }
+#turn-banner .spark.s4 { right: 22%; bottom: -20%; font-size: 14px; }
+#turn-banner .spark.s5 { left: -10%; top: 34%; font-size: 13px; }
+
+/* ── 播放（.show 触发，全部 1.4s 一次性） ── */
+#turn-banner.show .fx-dim  { animation: fxDim 1.4s ease-out forwards; }
+#turn-banner.show .fx-glow { animation: fxGlow 1.4s ease-out forwards; }
+#turn-banner.show .fx-ring { animation: fxRing 1.4s cubic-bezier(.15,.6,.3,1) forwards; }
+#turn-banner.show .fx-ring::after { animation: fxRing 1.4s .12s cubic-bezier(.15,.6,.3,1) forwards; }
+#turn-banner.show #turn-banner-text { animation: fxText 1.4s cubic-bezier(.2,1.6,.35,1) forwards; }
+#turn-banner.show .spark.s1 { animation: fxSpark 1.4s .05s ease-out forwards; }
+#turn-banner.show .spark.s2 { animation: fxSpark 1.4s .30s ease-out forwards; }
+#turn-banner.show .spark.s3 { animation: fxSpark 1.4s .55s ease-out forwards; }
+#turn-banner.show .spark.s4 { animation: fxSpark 1.4s .72s ease-out forwards; }
+#turn-banner.show .spark.s5 { animation: fxSpark 1.4s .90s ease-out forwards; }
+
+@keyframes fxDim {
+  0% { opacity: 0; } 12% { opacity: 1; } 62% { opacity: 1; } 100% { opacity: 0; }
+}
+@keyframes fxGlow {
+  0%   { opacity: 0;   transform: translate(-50%,-50%) scale(.3); }
+  16%  { opacity: 1;   transform: translate(-50%,-50%) scale(1.1); }
+  45%  { opacity: .75; }
+  75%  { opacity: .35; }
+  100% { opacity: 0;   transform: translate(-50%,-50%) scale(1.55); }
+}
+@keyframes fxRing {
+  0%   { opacity: .95; transform: translate(-50%,-50%) scale(.15); }
+  60%  { opacity: 0;   transform: translate(-50%,-50%) scale(2.6); }
+  100% { opacity: 0; }
+}
+@keyframes fxText {
+  0%   { opacity: 0; transform: translate(-90px,0) scale(.2) rotate(-12deg); letter-spacing: 8px; }
+  16%  { opacity: 1; transform: translate(0,0) scale(1.16) rotate(-2deg); }
+  26%  { transform: translate(0,0) scale(1) rotate(-2deg); }
+  44%  { transform: translate(0,0) scale(1.05) rotate(-2deg); }
+  62%  { transform: translate(0,0) scale(1) rotate(-2deg); opacity: 1; }
+  80%  { letter-spacing: 9px; opacity: 1; }
+  100% { opacity: 0; transform: translate(0,0) scale(1.32) rotate(-2deg); letter-spacing: 16px; }
+}
+@keyframes fxSpark {
+  0%   { opacity: 0;  transform: scale(0) rotate(0deg); }
+  22%  { opacity: 1;  transform: scale(1.35) rotate(60deg); }
+  62%  { opacity: .85; transform: scale(.95) rotate(130deg); }
+  100% { opacity: 0;  transform: scale(.25) rotate(160deg); }
+}
+
+/* ── YOUR TURN 常驻徽章（.stay，JS 在入场演完 1.4s 后挂上）──
+   入场动画播完 → 横幅滑到屏底空白处（手机=缩小的非操作面板中心）缩成徽章驻留、
+   上下轻浮动提示回合归属；我方操作确定（开炮/扫描）时由 JS 摘除 .show/.stay。
+   特效层全部熄灭，只留文字徽章。仅 YOUR TURN 有常驻态，ENEMY TURN 保持一次性。 */
+#turn-banner.stay { transition: left .65s cubic-bezier(.2,.8,.3,1), top .65s cubic-bezier(.2,.8,.3,1); }
+#turn-banner.stay .fx-dim,
+#turn-banner.stay .fx-glow,
+#turn-banner.stay .fx-ring,
+#turn-banner.stay .fx-ring::after,
+#turn-banner.stay .spark { animation: none !important; opacity: 0; }
+#turn-banner.stay #turn-banner-text {
+  animation: stayBob 2.4s ease-in-out infinite;
+  opacity: 1; transform: none;
+  font-size: 22px; letter-spacing: 5px;
+  background: rgba(253,249,236,.94); border: 2.5px solid var(--ink); border-radius: 999px;
+  padding: 6px 20px 7px;
+  box-shadow: 0 3px 0 rgba(23,48,79,.22);
+}
+@keyframes stayBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.battle-top .turn { margin: 0; }
+.mini-pill {
+  background: rgba(255,255,255,.92); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 7px 16px; font-weight: 700; font-size: 13px;
+  box-shadow: 0 3px 0 rgba(23,48,79,.22); white-space: nowrap;
+}
+
+/* ───── 棋盘 ───── */
+/* 桌面横排不换行：舰队栏会把面板撑宽，靠 flex 收缩保证两块棋盘一定并排（≤1080 由媒体查询切纵排） */
+.boards { display: flex; gap: 26px; justify-content: center; align-items: flex-start; flex-wrap: nowrap; }
+.panel { flex: 0 1 auto; }
+.panel {
+  background: var(--panel); border: 3px solid var(--panel-edge);
+  border-radius: 20px; padding: 10px 14px 14px;
+  box-shadow: 0 8px 0 rgba(9,38,66,.35);
+}
+/* 面板顶行：炮台驻"远离对方地图"的上角（敌台左上、我台右上），标题居中 */
+.panel-top {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  min-height: 62px; margin-bottom: 4px;
+}
+.panel-top h2 { font-size: 17px; text-align: center; letter-spacing: 1px; grid-column: 2; justify-self: center; } /* 强制中列，两侧炮台/占位对称 */
+.panel:not(:has(.panel-top)) h2 { font-size: 17px; text-align: center; margin-bottom: 10px; letter-spacing: 1px; } /* 布阵屏等无顶行面板 */
+.panel-top .tmount { justify-self: start; }
+.panel.mine .panel-top .tmount { justify-self: end; }
+.panel-top > span { width: 100px; } /* 对侧占位，标题保持居中 */
+
+.grid {
+  display: grid;
+  grid-template-columns: var(--lab) repeat(9, var(--cell));
+  grid-template-rows: var(--lab) repeat(9, var(--cell));
+  gap: var(--gap);
+  /* B0：棋盘上触摸只产生点按——浏览器手势（滚动起点/捏合缩放）一律不生效，
+     平板点格子不再带动页面（spec：链上任一元素 none 即整体禁） */
+  touch-action: none;
+}
+.lab { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #7B8FA3; }
+
+.cell {
+  position: relative; z-index: 1;
+  background: linear-gradient(180deg, var(--cell-a), var(--cell-b));
+  border: 1.5px solid rgba(255,255,255,.65); border-radius: 7px;
+  box-shadow: inset 0 -3px 0 rgba(58,155,207,.4);
+  transition: transform .12s, background .12s;
+  -webkit-user-select: none; user-select: none; /* 触屏长按格子不弹文本选择 */
+}
+/* 敌方海域 · 我方回合可打 */
+.grid.hot .cell:not(.miss):not(.hit):not(.sunk):hover {
+  transform: scale(.9); z-index: 4; cursor: crosshair;
+  background: linear-gradient(180deg, #FFF0B8, #FFE27A);
+  outline: 3px solid var(--sun); outline-offset: -1px;
+}
+
+/* 未中：红色小叉（两笔交叉线弹入后常显；尺寸随 --cell 等比缩放） */
+.cell.miss::before,
+.cell.miss::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: calc(var(--cell) * .114); height: calc(var(--cell) * .41);
+  border-radius: calc(var(--cell) * .07);
+  background: var(--danger);
+  box-shadow: 0 0 0 calc(var(--cell) * .045) rgba(255,255,255,.55),
+              0 calc(var(--cell) * .023) calc(var(--cell) * .023) rgba(120,20,20,.3);
+}
+.cell.miss::before {
+  transform: translate(-50%,-50%) rotate(45deg);
+  animation: xPopA .25s cubic-bezier(.2,2,.4,1);
+}
+.cell.miss::after {
+  transform: translate(-50%,-50%) rotate(-45deg);
+  animation: xPopB .25s cubic-bezier(.2,2,.4,1);
+}
+@keyframes xPopA {
+  from { transform: translate(-50%,-50%) rotate(45deg) scale(0); }
+  to   { transform: translate(-50%,-50%) rotate(45deg) scale(1); }
+}
+@keyframes xPopB {
+  from { transform: translate(-50%,-50%) rotate(-45deg) scale(0); }
+  to   { transform: translate(-50%,-50%) rotate(-45deg) scale(1); }
+}
+
+/* 命中：爆炸贴图直接挂在棋盘上（z 序：格子 1 < 船 2 < 火光 5），画布全透明。
+   注意：命中格本身绝不抬升 z-index——格子自带不透明水色背景，抬到船上面就会盖住船 */
+.boom {
+  z-index: 5; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.boom svg {
+  width: 135%; height: 135%;
+  /* ⚠ 移动端合成器：drop-shadow 滤镜层在命中瞬间首次光栅化会触发整页位图重建
+     （平板"炮弹命中时缩一下"的主凶）。改 SVG 内描边自带投影感 + 层预提升。 */
+  filter: none;
+  animation: boomPop .55s cubic-bezier(.2,2,.4,1);
+}
+/* 我方海域：软火收小 + 分层半透明，船体透过火光可见 */
+.mine .boom svg { width: 77%; height: 77%; }
+@keyframes boomPop {
+  0% { transform: scale(.2) rotate(-20deg); }
+  100% { transform: scale(1); }
+}
+
+/* 击沉：灰暗海域 + 气泡 */
+.cell.sunk {
+  background: linear-gradient(180deg, #93A7BC, #66788E);
+  box-shadow: inset 0 -3px 0 rgba(38,52,70,.5);
+}
+.cell.sunk::after {
+  content: ""; position: absolute;
+  width: calc(var(--cell) * .114); height: calc(var(--cell) * .114); border-radius: 50%;
+  background: rgba(255,255,255,.85);
+  right: calc(var(--cell) * .2); bottom: calc(var(--cell) * .2);
+  box-shadow: 0 calc(var(--cell) * -.2) 0 rgba(255,255,255,.5),
+              calc(var(--cell) * -.16) calc(var(--cell) * -.11) 0 rgba(255,255,255,.3);
+}
+
+/* ───── 船 ───── */
+.ship { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ship svg { filter: drop-shadow(0 3px 2px rgba(9,38,66,.35)); flex-shrink: 0; }
+/* 船体尺寸完全由 CSS 变量驱动（--s = 船格数，由 JS 写入），随棋盘缩放 */
+.ship.h svg { width: 100%; height: 100%; }
+.ship.v svg {
+  width: calc((var(--cell) + var(--gap)) * var(--s) - var(--gap) - 8px);
+  height: calc(var(--cell) - 2px);
+  transform: rotate(90deg);
+}
+.ship.wreck svg { filter: grayscale(1) brightness(.85) sepia(.2); opacity: .95; }
+.ship.wreck::after {
+  content: ""; position: absolute; width: 34px; height: 34px; left: 8%; top: -16px;
+  background: radial-gradient(circle at 40% 60%, rgba(90,90,90,.55), rgba(90,90,90,.15) 60%, transparent 70%);
+  border-radius: 50%;
+  animation: smoke 2.6s ease-in-out infinite;
+}
+@keyframes smoke {
+  0% { transform: translateY(6px) scale(.6); opacity: 0; }
+  30% { opacity: .8; }
+  100% { transform: translateY(-22px) scale(1.25); opacity: 0; }
+}
+.stamp {
+  position: absolute; left: 50%; top: 50%; z-index: 3;
+  transform: translate(-50%,-50%) rotate(-9deg);
+  background: var(--danger); color: #fff; font-weight: 900;
+  font-size: calc(var(--cell) * .3);
+  padding: calc(var(--cell) * .09) calc(var(--cell) * .23);
+  border-radius: calc(var(--cell) * .18);
+  border: calc(var(--cell) * .045) solid #fff;
+  box-shadow: 0 calc(var(--cell) * .068) 0 rgba(0,0,0,.25); white-space: nowrap;
+}
+
+/* 布阵幽灵预览 */
+.ship.ghost { outline: none; }
+.ghost-box {
+  z-index: 5; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,217,61,.35); border: 2.5px dashed rgba(255,183,59,.95);
+  border-radius: 10px; pointer-events: none;
+}
+.ghost-box.bad { background: rgba(225,75,75,.42); border-color: rgba(225,75,75,.95); }
+.ghost-box svg { opacity: .75; flex-shrink: 0; }
+.ghost-box.h svg { width: 100%; height: 100%; }
+.ghost-box.v svg {
+  width: calc((var(--cell) + var(--gap)) * var(--s) - var(--gap) - 8px);
+  height: calc(var(--cell) - 2px);
+  transform: rotate(90deg);
+}
+
+/* ───── 芯片长按拖拽（单船影方案）─────
+   不造跟手拖影：拖到哪，格吸附框（ghost-box）里的"位置船"就在哪——
+   虚线框 + 船体即唯一视觉，绿=可放 / 红=重叠，无重复影像 */
+
+/* ───── 舰队状态栏（对局中为棋盘外侧竖排） ───── */
+/* 图例：原始内联尺寸（撑面板基准 558.8 / grid 526），单行不换行 */
+.fleet { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: nowrap; }
+.fleet .chip span { font-size: 11px; white-space: nowrap; }
+.chip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; font-weight: 700; color: #5B7089;
+  padding: 5px 8px; border-radius: 12px; border: 2px solid transparent;
+}
+.chip svg { display: block; }
+.chip.pick { cursor: pointer; transition: transform .12s, border-color .12s; }
+.chip.pick:hover { transform: translateY(-3px); }
+.chip.selected { border-color: var(--sun); background: rgba(255,217,61,.25); box-shadow: 0 3px 0 rgba(23,48,79,.15); }
+.chip.placed { color: #8CA0B3; }
+.chip.placed svg { opacity: .55; }
+.chip.dead { color: #9AA9B8; text-decoration: line-through; }
+.chip.dead svg { filter: grayscale(1) brightness(.8); opacity: .55; }
+.chip .tag { font-size: 10px; font-weight: 800; color: #fff; background: #4C8F5D;
+  border-radius: 999px; padding: 1px 7px; margin-top: 1px; }
+
+/* ───── 按钮 ───── */
+.actions { display: flex; gap: 14px; justify-content: center; margin: 34px 0 10px; flex-wrap: wrap; }
+.btn {
+  font-size: 16px; font-weight: 800; letter-spacing: 1px;
+  border: 3px solid var(--ink); border-radius: 999px; padding: 12px 30px;
+  cursor: pointer; transition: transform .08s, box-shadow .08s;
+  font-family: inherit;
+}
+.btn-main {
+  background: linear-gradient(180deg, #FFB13B, #FF8A2A); color: #fff;
+  box-shadow: 0 6px 0 #C86A17; text-shadow: 0 1px 0 rgba(140,60,0,.4);
+}
+.btn-ghost { background: rgba(255,255,255,.92); color: var(--ink); box-shadow: 0 5px 0 rgba(23,48,79,.35); }
+.btn:hover { transform: translateY(-2px); }
+.btn-main:active { transform: translateY(4px); box-shadow: 0 2px 0 #C86A17; }
+.btn-ghost:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(23,48,79,.35); }
+.btn:disabled {
+  opacity: .45; cursor: not-allowed; transform: none;
+  box-shadow: 0 5px 0 rgba(23,48,79,.2);
+}
+
+.note {
+  text-align: center; color: rgba(255,255,255,.9); font-size: 13px; margin-top: 10px;
+  text-shadow: 0 1px 2px rgba(9,38,66,.45); line-height: 1.8;
+}
+
+/* ───── 结算浮层 ───── */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(7,17,31,.58);
+  display: none; align-items: center; justify-content: center;
+}
+.overlay.on { display: flex; }
+.over-card {
+  background: var(--panel); border: 4px solid var(--ink); border-radius: 26px;
+  padding: 30px 44px; text-align: center;
+  box-shadow: 0 10px 0 rgba(9,38,66,.4);
+  animation: cardIn .3s ease-out;
+}
+@keyframes cardIn {
+  from { transform: translateY(14px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.over-title { font-size: 42px; font-weight: 900; letter-spacing: 2px; }
+.over-title.win  { color: #2E8B57; }
+.over-title.lose { color: var(--danger); }
+.over-sub { margin-top: 8px; font-size: 14px; color: #4A6785; font-weight: 700; }
+.over-stats {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 18px 0 22px;
+}
+.over-stats span {
+  background: #fff; border: 2px solid var(--ink); border-radius: 999px;
+  padding: 7px 15px; font-size: 13px; font-weight: 700;
+  box-shadow: 0 3px 0 rgba(23,48,79,.2);
+}
+.over-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* ───── 对局信息栈 ───── */
+/* 信息栈胶囊：等最小宽度、单行显示、内容超长自动加宽（不截断） */
+#screen-battle .mini-pill {
+  min-width: 132px; text-align: center; box-sizing: border-box;
+  white-space: nowrap;
+}
+
+/* 认输按钮：红色警示风格，与橙/白按钮明确区分；桌面靠 margin-left:auto 推到最右 */
+#btn-resign {
+  margin-left: auto; text-align: center; box-sizing: border-box;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #FF6B6B, #E14B4B);
+  color: #fff; text-shadow: 0 1px 0 rgba(120,20,20,.5);
+  box-shadow: 0 5px 0 #A32E2E;
+}
+#btn-resign:hover { transform: translateY(-2px); }
+#btn-resign:active { transform: translateY(4px); box-shadow: 0 1px 0 #A32E2E; }
+
+/* ───── 炮台/发射器/雷达站（桌面）：驻面板上角，平时隐没——升起开火、用完沉回 ─────
+   尺寸锁死（宽100高69定值 + 脱离文档流）：换建筑不改变布局，棋盘零抖动 */
+.tmount {
+  position: absolute; top: 10px; width: 100px; height: 69px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(9,38,66,.35));
+  --mir: 1;
+  opacity: 0;
+  transform: translateY(52px) scale(.82) scaleX(var(--mir));
+  transition: transform .34s cubic-bezier(.25,1.5,.45,1), opacity .26s ease-out;
+}
+.panel-top .tmount { position: absolute; }
+.panel.mine .panel-top .tmount { right: 10px; }
+.panel.enemy .panel-top .tmount { left: 10px; }
+.tmount svg, .tmount img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#turret-mine { --mir: -1; } /* 我方炮台镜像：炮口朝向左侧敌方海域 */
+.tmount.up { opacity: 1; transform: translateY(0) scale(1) scaleX(var(--mir)); }
+
+/* 炮口火光与炮弹（fixed 悬浮，跨面板飞行） */
+.fx-flash {
+  position: fixed; width: 30px; height: 30px; border-radius: 50%; z-index: 46;
+  pointer-events: none; transform: translate(-50%,-50%);
+  background: radial-gradient(circle, #FFF8D0 0%, #FFD93D 45%, rgba(255,122,60,0) 75%);
+  animation: fxFlashOut .22s ease-out forwards;
+}
+@keyframes fxFlashOut { from { opacity: 1; scale: .5; } to { opacity: 0; scale: 1.6; } }
+/* 出膛烟环 */
+.fx-smoke {
+  position: fixed; width: 26px; height: 26px; border-radius: 50%; z-index: 45;
+  pointer-events: none; transform: translate(-50%,-50%);
+  border: 5px solid rgba(220,225,235,.75);
+  animation: fxSmokeOut .5s ease-out forwards;
+}
+@keyframes fxSmokeOut {
+  from { opacity: .9; scale: .3; }
+  to { opacity: 0; scale: 2.2; }
+}
+/* 炮弹：OGA FireBall（CC0）12 帧像素火球。外壳=定位+发光+自转；.anim=帧动画 */
+.fx-shell {
+  /* ⚠ 移动端合成器：定位基点归零，位移全走 JS 的 transform（合成器动画零重排）；
+     自转改到内层 .spin——外壳 transform 只管位移，两层动画不互相覆盖 */
+  position: fixed; left: 0; top: 0; width: 34px; height: 34px; z-index: 46;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(255,190,90,.85)) drop-shadow(0 0 14px rgba(255,140,50,.45));
+  will-change: transform;
+}
+.fx-shell .spin {
+  position: absolute; inset: 0;
+  animation: shellSpin .9s linear infinite;
+}
+.fx-shell .anim {
+  position: absolute; inset: 0;
+  background: url('img/fireball_frames.png') 0 0 / 100% 1200% no-repeat;
+  image-rendering: pixelated;
+  animation: shellFrame .5s steps(12) infinite;
+}
+/* 导弹弹体（发射器发射时）：贴图旋转指向飞行方向 */
+.fx-shell.missile { width: 54px; height: 30px; background: none; box-shadow: none;
+  filter: drop-shadow(0 0 6px rgba(255,150,60,.6)); } /* 导弹不自转：贴图已烘焙横版，直着飞向目标 */
+.fx-shell.missile .ammo { width: 100%; height: 100%; object-fit: contain; }
+@keyframes shellFrame { from { background-position-y: 0; } to { background-position-y: 100%; } }
+@keyframes shellSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } /* 内层自转：无位移（外壳管位移） */
+/* 拖尾：火球残影（同素材缩小帧，随时间缩小渐隐）。
+   ⚠ 移动端：基点归零 + JS transform 位移（同 fx-shell），淡出动画只动 opacity/scale */
+.fx-trail {
+  position: fixed; left: 0; top: 0; z-index: 45;
+  pointer-events: none;
+  background: url('img/fireball_frames.png') 0 0 / 100% 1200% no-repeat;
+  image-rendering: pixelated;
+  animation: fxTrailFade .38s ease-out forwards;
+  will-change: transform, opacity;
+}
+@keyframes fxTrailFade {
+  from { opacity: .9; scale: 1; }
+  to { opacity: 0; scale: .2; }
+}
+
+/* ───── 道具栏（棋盘"第10列"：I1 右侧竖排，与格子同尺寸、同间距、同基线） ───── */
+.panel { position: relative; }
+.item-bar {
+  position: absolute; z-index: 20;
+  display: grid; grid-template-columns: 38px; grid-auto-rows: 38px;
+  gap: var(--gap);
+  /* 第10列（竖排，38px）：列中心 = I列右缘 ↔ 面板边框内缘 中点；基准 grid 526 / 面板 558.8（实测校准） */
+  top: 112px;
+  left: 488px;
+}
+.item-chip {
+  width: 38px; height: 38px; border-radius: 7px; border: 2px solid var(--ink);
+  background: linear-gradient(180deg, #C9EDFB, #9FD9F0);
+  padding: 4px; cursor: pointer; position: relative;
+  box-shadow: inset 0 -3px 0 rgba(58,155,207,.4);
+  transition: transform .1s, filter .2s, outline-color .15s;
+  outline: 3px solid transparent; outline-offset: -1px;
+}
+.item-chip.armed {
+  outline-color: var(--sun);
+  transform: scale(1.28);   /* 选中态常驻放大（压过 hover 缩小规则，见下方 armed:hover） */
+  z-index: 26;
+  box-shadow: inset 0 -3px 0 rgba(58,155,207,.4), 0 6px 14px rgba(9,38,66,.35);
+  animation: itemArmed .32s cubic-bezier(.2, 1.7, .4, 1), itemPulse 1s .32s ease-in-out infinite;
+}
+@keyframes itemArmed {
+  0% { transform: scale(1); }
+  62% { transform: scale(1.42); }  /* 弹入过冲 */
+  100% { transform: scale(1.28); } /* 停在放大态 */
+}
+@keyframes itemPulse {
+  0%, 100% { outline-color: var(--sun); }
+  50% { outline-color: rgba(255,217,61,.35); }
+}
+/* 无道具：置灰占位（常驻可见，不可点） */
+.item-chip.empty {
+  filter: grayscale(1); opacity: .35; cursor: default;
+  background: #E8EDF2;
+  box-shadow: inset 0 -3px 0 rgba(120,140,160,.35);
+}
+.item-chip.empty:hover { transform: none; }
+.item-chip .cnt {
+  /* 大号常显计数：右下角、白底墨字、粗描边——无需悬浮即可见 */
+  position: absolute; right: -2px; bottom: -2px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  background: #fff; color: #17304F;
+  font-size: 12px; font-weight: 900; line-height: 15px; text-align: center;
+  border: 2px solid #17304F; border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(9,38,66,.45);
+  z-index: 3;
+}
+/* hover 用途说明框（z-index 48：浮于棋盘面板之上） */
+.item-chip .tip {
+  position: absolute; left: 50%; top: -8px; transform: translate(-50%, -100%);
+  background: var(--ink); color: #fff; font-size: 12px; font-weight: 700;
+  line-height: 1.5; padding: 8px 11px; border-radius: 9px; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(9,38,66,.4);
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+  z-index: 48;
+}
+.item-chip .tip::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--ink); border-bottom: 0;
+}
+.item-chip:hover .tip { opacity: 1; }
+.item-chip:hover { transform: scale(.94); z-index: 25; }
+/* armed 不被 hover 缩小压过（同特异性，靠源码顺序取胜） */
+.item-chip.armed:hover { transform: scale(1.28); z-index: 26; }
+
+/* 我方海域上的道具（可见） */
+.item-drop {
+  position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.item-drop svg { width: 70%; height: 70%; filter: drop-shadow(0 2px 2px rgba(9,38,66,.35));
+  animation: itemFloat 2.2s ease-in-out infinite; }
+@keyframes itemFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* 侦察标记（敌方海域上短暂显示的瞄准镜） */
+.scout-mark {
+  position: relative; z-index: 6; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.scout-mark svg { width: 100%; height: 100%; animation: scoutIn .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes scoutIn {
+  0% { transform: scale(2.4) rotate(-14deg); opacity: 0; }
+  55% { transform: scale(.92) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.scout-mark.out svg { animation: scoutOut .4s ease-in forwards; }
+@keyframes scoutOut {
+  to { transform: scale(.3); opacity: 0; }
+}
+/* 瞄准镜外圈扫描波（标记时的动效） */
+.scout-wave {
+  position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  border: 3px solid rgba(225,75,75,.85);
+  animation: scoutWave .9s ease-out 2;
+}
+@keyframes scoutWave {
+  from { transform: scale(.4); opacity: 1; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+/* 导弹瞄准覆盖层（2×2 高亮） */
+.strike-aim {
+  position: relative; z-index: 6; pointer-events: none;
+  display: grid; grid-template-columns: repeat(2, var(--cell)); grid-template-rows: repeat(2, var(--cell));
+  gap: var(--gap);
+}
+.strike-aim .q {
+  border-radius: 7px;
+  background: repeating-linear-gradient(45deg, rgba(255,150,60,.5) 0 6px, rgba(255,110,40,.75) 6px 12px);
+  border: 2.5px solid #FF8A2A;
+}
+
+/* 透视调试船（Ctrl+Shift+X）：半透明，仅调试 */
+.ship.xray { opacity: .5; filter: none; }
+.ship.xray svg { opacity: .5; }
+
+/* ───── 导弹齐爆特效 ───── */
+/* 拾取揭示：道具格被打中时原地亮出图标（弹入发光 → 停留 → 淡出） */
+.pickup-reveal {
+  position: relative; z-index: 6; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.pickup-reveal svg {
+  width: 82%; height: 82%;
+  filter: drop-shadow(0 0 8px rgba(255,217,61,.9));
+  animation: revealPop .35s cubic-bezier(.2,1.8,.4,1), revealGlow 1.2s ease-in-out infinite;
+}
+@keyframes revealPop {
+  0% { transform: scale(.2) translateY(8px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes revealGlow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(255,217,61,.75)); }
+  50% { filter: drop-shadow(0 0 14px rgba(255,217,61,1)); }
+}
+.pickup-reveal.out svg { animation: revealOut .3s ease-in forwards; }
+@keyframes revealOut { to { transform: scale(.3); opacity: 0; } }
+/* 常驻态：展示 1s 后降透明度常驻（道具被拾取位置标记） */
+.pickup-reveal.stayed svg {
+  animation: none;
+  opacity: .45;
+  filter: drop-shadow(0 0 4px rgba(255,217,61,.5));
+}
+
+/* 雷达扫描预览（3×3，绿色调，区别于导弹的橙色斜纹） */
+.strike-aim.scan .q {
+  border-radius: 7px;
+  background: rgba(80, 220, 140, .28);
+  border: 2.5px dashed rgba(60, 190, 110, .9);
+  box-shadow: inset 0 0 12px rgba(80, 220, 140, .35);
+}
+/* 3×3 圆形雷达扫描：无边框，圆形面板（内圈裁切）+ 楔形扫描臂旋转一圈 */
+.scan-radar {
+  position: relative; z-index: 6; pointer-events: none;
+  border: none; border-radius: 0;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  /* 无底色：让棋盘格子自然露出，只在圆形内呈现雷达效果 */
+  background: transparent;
+}
+.scan-radar::before {
+  /* 圆形面板：内切圆作雷达底（暗绿网格），无边框 */
+  content: ""; position: absolute; inset: 0;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(0deg, rgba(80,220,140,.14) 0 1px, transparent 1px 12.5%),
+    repeating-linear-gradient(90deg, rgba(80,220,140,.14) 0 1px, transparent 1px 12.5%),
+    radial-gradient(circle, rgba(10,40,30,.62), rgba(8,26,20,.78));
+  box-shadow: 0 0 0 2px rgba(80, 220, 140, .55); /* 细线圈代替外框 */
+}
+.scan-radar::after {
+  /* 楔形扫描臂：亮绿拖尾，绕圆心旋转（放在 ::after 用独立层序） */
+  content: ""; position: absolute; inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,
+    rgba(120, 255, 180, .8) 0deg,
+    rgba(80, 220, 140, .3) 40deg,
+    transparent 95deg, transparent 360deg);
+  animation: radarSweep 3.4s linear forwards;
+  mix-blend-mode: screen;
+}
+@keyframes radarSweep {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+/* 敌方雷达扫描我方海域：红色调（与玩家绿色版一眼区分"这是敌人在扫我"） */
+.scan-radar.enemy::before {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,110,110,.14) 0 1px, transparent 1px 12.5%),
+    repeating-linear-gradient(90deg, rgba(255,110,110,.14) 0 1px, transparent 1px 12.5%),
+    radial-gradient(circle, rgba(48,14,14,.62), rgba(34,10,10,.78));
+  box-shadow: 0 0 0 2px rgba(255, 110, 110, .55);
+}
+.scan-radar.enemy::after {
+  background: conic-gradient(from 0deg,
+    rgba(255, 160, 160, .8) 0deg,
+    rgba(255, 110, 110, .3) 40deg,
+    transparent 95deg, transparent 360deg);
+}
+/* 雷达标记常驻态（扫描发现的敌舰信号） */
+.scout-mark.stayed svg { animation: none; opacity: .55; }
+.scout-mark.stayed::after { display: none; }
+
+/* 击中面板：小震反馈。
+   ⚠ 平板合成器优化：transform 动画在移动端若层未预提升，首帧会重建位图（观感=整页缩一下）。
+   will-change: transform 让 .wrap/.panel 常驻独立合成层，抖动只走 GPU 位移动画。 */
+.panel.shake, .wrap.shake { animation: hitShake .3s ease-out; will-change: transform; }
+@keyframes hitShake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(2px, -2px); }
+  50% { transform: translate(-2px, 2px); }
+  75% { transform: translate(1px, 1px); }
+}
+.missile-boom {
+  position: fixed; width: 74px; height: 74px; z-index: 47; pointer-events: none;
+  transform: translate(-50%,-50%);
+}
+.missile-boom svg {
+  width: 100%; height: 100%;
+  /* ⚠ 同 .boom：移动端 drop-shadow 首次光栅化触发重建。改纯色 box-shadow（不走滤镜通道） */
+  filter: none;
+  animation: missileBoomIn .6s cubic-bezier(.15,1.8,.4,1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes missileBoomIn {
+  0% { transform: scale(.3) rotate(-25deg); opacity: 0; }
+  30% { transform: scale(1.25) rotate(6deg); opacity: 1; }
+  55% { transform: scale(1) rotate(-3deg); }
+  100% { transform: scale(1.1) rotate(0deg); opacity: 0; }
+}
+.blast-ring {
+  position: fixed; border-radius: 50%; z-index: 47; pointer-events: none;
+  transform: translate(-50%,-50%);
+  border: 5px solid rgba(255,190,90,.9);
+  box-shadow: 0 0 18px 6px rgba(255,150,60,.35) inset;
+  animation: blastRingOut .6s ease-out forwards;
+}
+@keyframes blastRingOut {
+  from { opacity: 1; scale: .35; }
+  to { opacity: 0; scale: 1.25; }
+}
+/* 屏幕微震已移除：棋盘位置纹丝不动（冲击波环提供打击反馈） */
+
+/* ───── 导弹 2×2 击中特效（蘑菇云已回滚）：一块大爆炸盖满打击区，弹入 → 驻留 → 渐出 → 真实结算 ───── */
+.strike-boom { position: fixed; z-index: 47; pointer-events: none; display: grid; place-items: center; }
+.strike-boom svg {
+  width: 100%; height: 100%;
+  filter: drop-shadow(0 0 12px rgba(255,150,60,.85));
+  animation: strikeBoomIn .38s cubic-bezier(.15,1.8,.4,1) both;
+}
+.strike-boom.out svg { animation: strikeBoomOut .45s ease-in forwards; }
+@keyframes strikeBoomIn {
+  from { transform: scale(.3) rotate(-18deg); opacity: 0; }
+  to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes strikeBoomOut {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.18); opacity: 0; }
+}
+
+/* 雷达车：升起时大锅旋转扫描 */
+.tmount .rt-dish { transform-box: fill-box; transform-origin: center;
+  animation: rtSpin 2s linear infinite; }
+@keyframes rtSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* 发射器贴图（Kenney 9-22，原图炮管朝上 → 旋转 90° 管口朝左指向敌方海域） */
+.tmount .bldg-launcher { width: 96px; height: 96px; object-fit: contain; display: block;
+  image-rendering: auto; transform: rotate(90deg); }
+
+/* ───── 音效/音乐开关 ───── */
+.toggle-row { display: flex; gap: 6px; }
+/* 音量下拉：悬浮弹选项面板（按钮+面板同容器，移入展开、移出收起） */
+.audio-drop { position: relative; }
+.audio-drop .drop-menu {
+  position: absolute; z-index: 40; left: 0; top: calc(100% + 6px);
+  display: flex; flex-direction: column; gap: 3px;
+  background: var(--panel); border: 2.5px solid var(--ink); border-radius: 12px;
+  padding: 6px; box-shadow: 0 5px 0 rgba(23,48,79,.3), 0 12px 22px rgba(15,60,110,.28);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.92);
+  transform-origin: top left;
+  transition: opacity .14s ease, transform .14s ease, visibility .14s;
+}
+.audio-drop.open .drop-menu { opacity: 1; visibility: visible; transform: none; }
+.audio-drop .drop-menu button {
+  display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  font: 700 13px/1 inherit; color: var(--ink);
+  background: #fff; border: 2px solid transparent; border-radius: 8px;
+  padding: 6px 12px; cursor: pointer;
+  transition: background .12s;
+}
+.audio-drop .drop-menu button:hover { background: var(--cell-a); border-color: var(--panel-edge); }
+.audio-drop .drop-menu button.cur {
+  background: var(--aim); border-color: var(--ink); box-shadow: inset 0 -2px 0 rgba(23,48,79,.2);
+}
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 10px; border: 2.5px solid var(--ink);
+  background: #fff; font-size: 15px; line-height: 1; cursor: pointer;
+  box-shadow: 0 3px 0 rgba(23,48,79,.3); padding: 0;
+  transition: transform .08s, filter .15s, opacity .15s;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(23,48,79,.3); }
+.icon-btn.off { filter: grayscale(1); opacity: .5; }
+
+/* ───── 轻提示 ───── */
+#toast {
+  position: fixed; left: 50%; bottom: 34px; z-index: 60;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(23,48,79,.92); color: #fff;
+  border-radius: 999px; padding: 11px 24px; font-size: 14px; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  box-shadow: 0 6px 18px rgba(9,38,66,.4);
+}
+#toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ───── 响应式 ───── */
+/* 平板窄屏 / 手机竖屏：棋盘上下堆叠 */
+@media (max-width: 1080px) { .boards { flex-direction: column; align-items: center; } }
+
+/* 手机：格子缩到 34px（棋盘总宽 ~364px，380px+ 屏无溢出） */
+@media (max-width: 740px) {
+  :root { --cell: 34px; --gap: 2px; --lab: 18px; }
+  h1 { font-size: 30px; letter-spacing: 2px; }
+  .wrap { padding: 14px 8px 22px; }
+  .panel { padding: 10px 8px 12px; border-radius: 16px; }
+  .panel h2 { font-size: 15px; margin-bottom: 8px; }
+  .mode { flex: 1 1 100%; }
+  .sub span { font-size: 12px; }
+  .turn span { font-size: 14px; padding: 8px 18px; }
+  .battle-top { gap: 8px; margin: 14px 0 10px; }
+  .mini-pill { font-size: 12px; padding: 5px 10px; }
+  .btn { font-size: 14px; padding: 10px 20px; border-width: 2.5px; }
+  .actions { gap: 10px; margin: 24px 0 8px; }
+  .note { font-size: 12px; }
+  .fleet { gap: 6px; margin-top: 10px; }
+  .chip { font-size: 10px; }
+  .over-card { padding: 22px 18px; }
+  .over-title { font-size: 30px; }
+
+  /* 对局手机布局（Grid）：
+     左上=轮次/战况/认输信息栈 · 右上=非操作海域缩略图 · 下=操作海域全尺寸。
+     大小仍随回合自动切换；回合横幅为悬浮层不占布局（由 JS 定位到大图中心）。 */
+  #screen-battle.on {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "info thumb"
+      "big  big";
+    column-gap: 10px; row-gap: 8px; align-items: start;
+  }
+  #screen-battle .battle-top { display: contents; }
+  #screen-battle .bt-left { grid-area: info; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  #screen-battle .boards { display: contents; }
+  #screen-battle .panel.small { grid-area: thumb; justify-self: end; }
+  #screen-battle .panel:not(.small) { grid-area: big; justify-self: center; }
+  #screen-battle .mini-pill { font-size: 11px; padding: 4px 10px; min-width: 100px; }
+  .tmount { display: none; } /* 手机端不驻炮台：开炮立即结算（需求仅桌面） */
+  .item-bar { position: static; display: flex; flex-direction: row; margin-top: 6px; justify-content: center; } /* 手机：道具栏回到棋盘下方横排 */
+  .panel-top { min-height: 0; margin-bottom: 6px; }
+  .panel-top > span { width: auto; }
+  /* 手机窄屏：图例横排收紧（船 15px 高） */
+  .fleet { gap: 5px; margin-top: 8px; }
+  .fleet .chip { padding: 3px 5px; gap: 1px; }
+  .fleet .chip svg { height: 15px !important; width: auto !important; } /* !important 覆盖内联尺寸 */
+  .fleet .chip span { font-size: 9px; }
+  #screen-battle .note { display: none; }
+  #btn-resign { font-size: 11px; padding: 4px 10px; border-width: 2px; box-shadow: 0 3px 0 #A32E2E; margin-left: 0; min-width: 0; }
+  #turn-banner-text { font-size: 26px; letter-spacing: 4px; }
+  #turn-banner .fx-glow { width: 300px; height: 180px; }
+  #turn-banner .fx-ring { width: 80px; height: 80px; }
+  #turn-banner .spark { font-size: 12px; }
+  #screen-battle .note { display: none; }
+  .panel.small { --cell: 14px; --gap: 1px; --lab: 12px; }
+  .panel.small h2 { font-size: 12px; margin-bottom: 5px; }
+  .panel.small .lab { font-size: 8px; }
+  .panel.small .cell { border-width: 1px; border-radius: 4px; box-shadow: inset 0 -2px 0 rgba(58,155,207,.4); }
+  .panel.small .cell.sunk { box-shadow: inset 0 -2px 0 rgba(38,52,70,.5); }
+  .panel.small .fleet { display: none; }
+  /* 舰队栏迷你化（width:auto 让 SVG 按比例缩到 15px 高，一行放下 5 艘） */
+  .fleet { gap: 5px; margin-top: 8px; }
+  .fleet .chip { padding: 3px 5px; gap: 1px; }
+  .fleet .chip svg { height: 15px !important; width: auto !important; }
+  .fleet .chip span { font-size: 9px; }
+}
+
+/* 小屏手机（≤378px，如 iPhone SE）：格子缩到 30px */
+@media (max-width: 378px) {
+  :root { --cell: 30px; --lab: 16px; }
+  h1 { font-size: 26px; }
+}
+
+/* ───── hidden 属性守卫（必须放文件末尾）─────
+   .wait-cover/.invite-row/.net-pill 等用 class 设了 display:flex/inline-block，
+   会压过浏览器对 [hidden] 的默认 display:none —— 导致"JS 已置 hidden、视觉上却还在"
+   的鬼遮罩（PvP 等待层卡死就是它）。这条守卫让 hidden 属性恢复最高权威。 */
+[hidden] { display: none !important; }

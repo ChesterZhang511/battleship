@@ -1,0 +1,32 @@
+# ── 构建产物（可再生成，不入库） ─────────────────────────
+# Android/Gradle
+android/app/build/
+android/app/.cxx/
+android/app/release/
+android/.gradle/
+android/build/
+local.properties
+
+# Capacitor 同步资产（由 web/ 经 `npx cap sync` 再生成，避免与 web/ 双份 11MB 音频）
+android/app/src/main/assets/web/
+
+# Node
+node_modules/
+
+# 桌面发行物（二进制不入库：exe 用 launcher.py + PyInstaller 重打包，见 docs/STRUCTURE.md）
+*.exe
+build/
+dist/
+*.spec
+
+# 便携 Python 运行时（第三方 Windows embeddable 分发，自行下载解压，见 README）
+runtime/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 系统垃圾
+Thumbs.db
+.DS_Store
+*.log

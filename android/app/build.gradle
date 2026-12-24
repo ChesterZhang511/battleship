@@ -1,0 +1,81 @@
+apply plugin: 'com.android.application'
+apply plugin: 'com.chaquo.python'   // 内嵌 Python：APK 里原样跑 server.py
+
+android {
+    namespace "com.haizhan.lan"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.haizhan.lan"
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'   // 覆盖新旧 pad，不装 NDK（Chaquopy 自带 libpython）
+        }
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version "3.11"
+        buildPython "C:/Users/67087/AppData/Local/Programs/Python/Python311/python.exe"
+    }
+    // python 源码目录用默认 src/main/python（boot.py 启动器在里面）；
+    // server.py 与 web/ 走 assets（构建时由下方 Copy 任务同步，保持项目根单一源）
+}
+
+// 单一源同步：项目根的 web/ 与 server.py → APK assets，装进 pad 后由 MainActivity 解包到 filesDir
+tasks.register('copyWebAssets', Copy) {
+    from(rootProject.file('../web'))
+    into("$buildDir/generated/assets/web")
+}
+tasks.register('copyServerPy', Copy) {
+    from(rootProject.file('../server.py'))
+    into("$buildDir/generated/assets/server")
+}
+tasks.named('preBuild') {
+    dependsOn 'copyWebAssets', 'copyServerPy'
+}
+android.sourceSets.main.assets.srcDirs += "$buildDir/generated/assets"
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

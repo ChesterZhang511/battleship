@@ -1,0 +1,7 @@
+雷达扫描音效候选（全部 CC0 公有领域，可商用免署名）
+- sonar_ping_spiceman.mp3：Spiceman "Sonar Ping"（OpenGameArt，作者明确无需署名）
+  https://opengameart.org/content/sonar-ping
+- beep-00/03/07/10/14.wav：remaxim "Interface beeps"（OpenGameArt）
+  https://opengameart.org/content/interface-beeps
+- scifi_beep.ogg / retro_beep.ogg / terminal_blip.ogg：rubberduck "50 CC0 Sci-Fi SFX"（OpenGameArt）
+  https://opengameart.org/content/50-cc0-sci-fi-sfx

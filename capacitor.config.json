@@ -1,0 +1,13 @@
+{
+  "appId": "com.haizhan.lan",
+  "appName": "海战大乱斗",
+  "webDir": "web",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "url": "http://127.0.0.1:8080/?host=1",
+    "cleartext": true,
+    "androidScheme": "http"
+  }
+}

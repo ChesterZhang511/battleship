@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海战大乱斗 · 素材预览页</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #17304F;
+    --sun: #FFD93D;
+    --panel: #FDF9EC;
+    --panel-edge: #E8D9A0;
+    --cell-a: #C9EDFB;
+    --cell-b: #9FD9F0;
+    --danger: #E14B4B;
+    --cell: 44px;
+    --gap: 3px;
+    --lab: 24px;
+  }
+
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: linear-gradient(180deg,
+      #BEE9FF 0%, #7CD4F5 34%,
+      #35B6E8 44%, #1E8FD0 62%, #0F6FB8 100%);
+    background-attachment: fixed;
+  }
+
+  /* ───── 背景装饰 ───── */
+  .sun {
+    position: fixed; top: 36px; right: 56px;
+    width: 88px; height: 88px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 35%, #FFF3C4, #FFD93D 65%);
+    box-shadow: 0 0 50px 14px rgba(255,224,130,.75),
+                0 0 110px 40px rgba(255,224,130,.35);
+  }
+  .cloud { position: fixed; opacity: .95; animation: cloudMove linear infinite; }
+  .c1 { top: 70px;  left: -160px; width: 160px; animation-duration: 70s; }
+  .c2 { top: 150px; left: -120px; width: 115px; animation-duration: 95s; animation-delay: -32s; opacity: .8; }
+  .c3 { top: 36px;  left: -95px;  width: 95px;  animation-duration: 120s; animation-delay: -66s; opacity: .7; }
+  @keyframes cloudMove { to { transform: translateX(120vw); } }
+
+  .wave {
+    position: fixed; left: 0; right: 0; height: 60px;
+    background-repeat: repeat-x; background-size: 120px 60px;
+    pointer-events: none;
+  }
+  .wave-1 { top: calc(44% - 34px); opacity: .7;  animation: waveShift 7s  linear infinite; }
+  .wave-2 { top: calc(44% - 12px); opacity: .45; animation: waveShift 11s linear infinite reverse; }
+  .wave-3 { top: 68%;             opacity: .14; animation: waveShift 13s linear infinite; }
+  .wave-1, .wave-3 {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 24 Q30 8 60 24 T120 24 V60 H0 Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E");
+  }
+  .wave-2 {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 26 Q30 10 60 26 T120 26 V60 H0 Z' fill='%23BDE8FF' fill-opacity='0.6'/%3E%3C/svg%3E");
+  }
+  @keyframes waveShift { from { background-position: 0 0; } to { background-position: -120px 0; } }
+
+  .gull { position: fixed; top: 128px; left: -60px; width: 34px; animation: cloudMove 46s linear infinite; }
+  .gull.g2 { top: 92px; animation-duration: 60s; animation-delay: -20s; opacity: .85; }
+
+  /* ───── 内容骨架 ───── */
+  .wrap { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 30px 20px 70px; }
+
+  h1 {
+    text-align: center; font-size: 46px; font-weight: 900; color: #fff;
+    letter-spacing: 3px; transform: rotate(-2deg);
+    text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink),
+                 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink),
+                 0 8px 0 rgba(11,42,73,.35);
+  }
+  .sub { text-align: center; margin-top: 16px; }
+  .sub span {
+    display: inline-block; background: rgba(255,255,255,.92);
+    border: 2px solid var(--ink); border-radius: 999px; padding: 7px 20px;
+    font-weight: 700; font-size: 13px; transform: rotate(1deg);
+    box-shadow: 0 3px 0 rgba(23,48,79,.25);
+  }
+
+  /* 模式卡片 */
+  .modes { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin: 30px 0 6px; }
+  .mode {
+    flex: 0 1 330px; background: rgba(255,255,255,.92);
+    border: 3px solid var(--ink); border-radius: 22px; padding: 18px 20px;
+    box-shadow: 0 6px 0 rgba(23,48,79,.28);
+  }
+  .mode h3 { font-size: 19px; margin-bottom: 6px; }
+  .mode p { font-size: 13px; color: #4A6785; margin-bottom: 12px; line-height: 1.6; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    padding: 6px 14px; border-radius: 999px; border: 2px solid var(--ink);
+    font-weight: 700; font-size: 13px; cursor: pointer; user-select: none;
+  }
+  .pill.on { background: var(--sun); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+  .pill:not(.on) { background: #EAF6FE; }
+
+  /* 回合气泡 */
+  .turn { text-align: center; margin: 28px 0 18px; }
+  .turn span {
+    display: inline-block; background: #fff; border: 3px solid var(--ink);
+    border-radius: 999px; padding: 10px 26px; font-weight: 800; font-size: 16px;
+    box-shadow: 0 5px 0 rgba(23,48,79,.25);
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50%      { transform: translateY(-7px) rotate(1deg); }
+  }
+
+  /* 棋盘 */
+  .boards { display: flex; gap: 26px; justify-content: center; align-items: flex-start; flex-wrap: nowrap; }
+  .panel {
+    background: var(--panel); border: 3px solid var(--panel-edge);
+    border-radius: 20px; padding: 14px 16px 16px;
+    box-shadow: 0 8px 0 rgba(9,38,66,.35);
+  }
+  .panel h2 { font-size: 17px; text-align: center; margin-bottom: 10px; letter-spacing: 1px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: var(--lab) repeat(9, var(--cell));
+    grid-template-rows: var(--lab) repeat(9, var(--cell));
+    gap: var(--gap);
+  }
+  .lab { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #7B8FA3; }
+
+  .cell {
+    position: relative; z-index: 1;
+    background: linear-gradient(180deg, var(--cell-a), var(--cell-b));
+    border: 1.5px solid rgba(255,255,255,.65); border-radius: 7px;
+    box-shadow: inset 0 -3px 0 rgba(58,155,207,.4);
+    transition: transform .12s, background .12s;
+  }
+  .enemy .cell:not(.miss):not(.hit):not(.sunk):hover {
+    transform: scale(.9); z-index: 4; cursor: crosshair;
+    background: linear-gradient(180deg, #FFF0B8, #FFE27A);
+    outline: 3px solid var(--sun); outline-offset: -1px;
+  }
+
+  /* 未中：红色小叉（与游戏一致） */
+  .cell.miss::before,
+  .cell.miss::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 5px; height: 18px; border-radius: 3px;
+    background: var(--danger);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 1px 1px rgba(120,20,20,.3);
+  }
+  .cell.miss::before {
+    transform: translate(-50%,-50%) rotate(45deg);
+    animation: xPopA .25s cubic-bezier(.2,2,.4,1);
+  }
+  .cell.miss::after {
+    transform: translate(-50%,-50%) rotate(-45deg);
+    animation: xPopB .25s cubic-bezier(.2,2,.4,1);
+  }
+  @keyframes xPopA {
+    from { transform: translate(-50%,-50%) rotate(45deg) scale(0); }
+    to   { transform: translate(-50%,-50%) rotate(45deg) scale(1); }
+  }
+  @keyframes xPopB {
+    from { transform: translate(-50%,-50%) rotate(-45deg) scale(0); }
+    to   { transform: translate(-50%,-50%) rotate(-45deg) scale(1); }
+  }
+
+  /* 命中：爆炸贴图直接挂在棋盘上（z 序：格子 1 < 船 2 < 火光 5），画布全透明，不遮挡船体 */
+  .boom {
+    z-index: 5; display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .boom svg {
+    width: 135%; height: 135%;
+    filter: drop-shadow(0 2px 2px rgba(120,40,0,.35));
+    animation: boomPop .55s cubic-bezier(.2,2,.4,1);
+  }
+  /* 我方海域：软火收小 + 分层半透明，船体透过火光可见 */
+  .mine .boom svg { width: 77%; height: 77%; }
+  @keyframes boomPop {
+    0% { transform: scale(.2) rotate(-20deg); }
+    100% { transform: scale(1); }
+  }
+
+  /* 击沉：灰暗海域 + 气泡 */
+  .cell.sunk {
+    background: linear-gradient(180deg, #93A7BC, #66788E);
+    box-shadow: inset 0 -3px 0 rgba(38,52,70,.5);
+  }
+  .cell.sunk::after {
+    content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: rgba(255,255,255,.85); right: 9px; bottom: 9px;
+    box-shadow: 0 -9px 0 rgba(255,255,255,.5), -7px -5px 0 rgba(255,255,255,.3);
+  }
+
+  /* 船（棋盘上的格子元素） */
+  .ship { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .ship svg { filter: drop-shadow(0 3px 2px rgba(9,38,66,.35)); flex-shrink: 0; }
+  .ship.h svg { width: 100%; height: 100%; }
+  .ship.v svg {
+    width: calc((var(--cell) + var(--gap)) * var(--s) - var(--gap) - 8px);
+    height: calc(var(--cell) - 2px);
+    transform: rotate(90deg);
+  }
+  .ship.wreck svg { filter: grayscale(1) brightness(.85) sepia(.2); opacity: .95; }
+  .ship.wreck::after {
+    content: ""; position: absolute; width: 34px; height: 34px; left: 8%; top: -16px;
+    background: radial-gradient(circle at 40% 60%, rgba(90,90,90,.55), rgba(90,90,90,.15) 60%, transparent 70%);
+    border-radius: 50%;
+    animation: smoke 2.6s ease-in-out infinite;
+  }
+  @keyframes smoke {
+    0% { transform: translateY(6px) scale(.6); opacity: 0; }
+    30% { opacity: .8; }
+    100% { transform: translateY(-22px) scale(1.25); opacity: 0; }
+  }
+  .stamp {
+    position: absolute; left: 50%; top: 50%; z-index: 3;
+    transform: translate(-50%,-50%) rotate(-9deg);
+    background: var(--danger); color: #fff; font-weight: 900; font-size: 13px;
+    padding: 4px 10px; border-radius: 8px; border: 2px solid #fff;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25); white-space: nowrap;
+  }
+
+  /* 舰队状态栏 */
+  .fleet { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: #5B7089; }
+  .chip svg { display: block; }
+  .chip.dead { color: #9AA9B8; text-decoration: line-through; }
+  .chip.dead svg { filter: grayscale(1) brightness(.8); opacity: .55; }
+
+  /* 按钮 */
+  .actions { display: flex; gap: 14px; justify-content: center; margin: 36px 0 10px; flex-wrap: wrap; }
+  .btn {
+    font-size: 16px; font-weight: 800; letter-spacing: 1px;
+    border: 3px solid var(--ink); border-radius: 999px; padding: 12px 30px;
+    cursor: pointer; transition: transform .08s, box-shadow .08s;
+  }
+  .btn-main {
+    background: linear-gradient(180deg, #FFB13B, #FF8A2A); color: #fff;
+    box-shadow: 0 6px 0 #C86A17; text-shadow: 0 1px 0 rgba(140,60,0,.4);
+  }
+  .btn-ghost { background: rgba(255,255,255,.92); color: var(--ink); box-shadow: 0 5px 0 rgba(23,48,79,.35); }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-main:active { transform: translateY(4px); box-shadow: 0 2px 0 #C86A17; }
+  .btn-ghost:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(23,48,79,.35); }
+
+  .note {
+    text-align: center; color: rgba(255,255,255,.9); font-size: 13px; margin-top: 10px;
+    text-shadow: 0 1px 2px rgba(9,38,66,.45); line-height: 1.8;
+  }
+
+  @media (max-width: 1080px) { .boards { flex-direction: column; align-items: center; } }
+  @media (max-width: 740px) {
+    :root { --cell: 34px; --gap: 2px; --lab: 18px; }
+    h1 { font-size: 30px; }
+    .mode { flex: 1 1 100%; }
+    .turn span { font-size: 14px; }
+    .panel { padding: 10px 8px 12px; }
+    .stamp { font-size: 11px; padding: 3px 7px; }
+  }
+  @media (max-width: 378px) {
+    :root { --cell: 30px; --lab: 16px; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 背景装饰 -->
+  <div class="sun"></div>
+  <svg class="cloud c1" viewBox="0 0 120 50"><g fill="#fff"><ellipse cx="35" cy="32" rx="26" ry="16"/><ellipse cx="62" cy="20" rx="24" ry="18"/><ellipse cx="88" cy="33" rx="22" ry="13"/></g></svg>
+  <svg class="cloud c2" viewBox="0 0 120 50"><g fill="#fff"><ellipse cx="38" cy="34" rx="24" ry="14"/><ellipse cx="66" cy="24" rx="20" ry="15"/><ellipse cx="88" cy="35" rx="18" ry="11"/></g></svg>
+  <svg class="cloud c3" viewBox="0 0 120 50"><g fill="#fff"><ellipse cx="40" cy="32" rx="22" ry="13"/><ellipse cx="66" cy="24" rx="18" ry="14"/><ellipse cx="84" cy="34" rx="15" ry="10"/></g></svg>
+  <div class="wave wave-1"></div>
+  <div class="wave wave-2"></div>
+  <div class="wave wave-3"></div>
+  <svg class="gull g1" viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 8 Q18 1 23 8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+  <svg class="gull g2" viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 8 Q18 1 23 8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+
+  <div class="wrap">
+    <h1>⚓ 海战大乱斗 ⚓</h1>
+    <div class="sub"><span>9×9 海域 · 5 艘战舰 · 卡通海洋风素材预览 · 纯 SVG / CSS 代码绘制</span></div>
+
+    <!-- 模式选择（开局页样式） -->
+    <div class="modes">
+      <div class="mode">
+        <h3>🤖 人机对战</h3>
+        <p>浏览器内即刻开战，无需联网；三档 AI 难度自由选择。</p>
+        <div class="pills">
+          <span class="pill">简单</span>
+          <span class="pill on">中等</span>
+          <span class="pill">困难</span>
+        </div>
+      </div>
+      <div class="mode">
+        <h3>⚓ 1v1 局域网对战</h3>
+        <p>房主双击启动服务，朋友浏览器打开链接即玩，零安装；同一 WiFi 手机也能参战。</p>
+        <div class="pills"><span class="pill on">🔗 已连接 · 双方就绪</span></div>
+      </div>
+    </div>
+
+    <!-- 回合指示 -->
+    <div class="turn"><span>🎯 轮到你了！点击敌方海域开炮</span></div>
+
+    <!-- 双方棋盘 -->
+    <div class="boards">
+      <div class="panel enemy">
+        <h2>🎯 敌方海域</h2>
+        <div class="grid" id="enemy-grid"></div>
+        <div class="fleet" id="enemy-fleet"></div>
+      </div>
+      <div class="panel mine">
+        <h2>🛡️ 我方海域</h2>
+        <div class="grid" id="my-grid"></div>
+        <div class="fleet" id="my-fleet"></div>
+      </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="actions">
+      <button class="btn btn-main">🔫 开炮！</button>
+      <button class="btn btn-ghost">↩ 撤销</button>
+      <button class="btn btn-ghost">🔄 重开</button>
+    </div>
+
+    <div class="note">
+      敌方海域演示：悬停看瞄准框 · 未中红叉 · 命中爆炸 · 击沉亮残骸<br>
+      全部视觉均由 SVG / CSS 代码绘制，零图片文件，任意分辨率清晰 —— 本页仅预览素材，不含游戏逻辑
+    </div>
+  </div>
+
+<script src="web/sprites.js"></script>
+<script>
+  /* ═══════════ 船舶贴图（单一来源 sprites.js——预览与游戏共用一份，不再各自维护）═══════════ */
+  const SHIPS = Sprites.SHIPS;
+  const shipSVG = (key, style) => Sprites.svg(key, style);
+
+  /* 爆炸贴图（透明底，与 sprites.js 定稿一致） */
+  function burstPolygon(cx, cy, n, rOut, rIn, jitter) {
+    const pts = [];
+    for (let i = 0; i < n * 2; i++) {
+      const ang = (Math.PI * i) / n - Math.PI / 2;
+      const r = (i % 2 === 0 ? rOut : rIn) + jitter[i % jitter.length];
+      pts.push((cx + r * Math.cos(ang)).toFixed(1) + ',' + (cy + r * Math.sin(ang)).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  const explosionSVG = (style, opts) => {
+    const op = (v) => (opts && opts.soft ? ` fill-opacity="${v}"` : '');
+    const outer = burstPolygon(25, 25, 9, 22, 11.5, [0, 1.8, -1.2, 2.2, 0, -1.6, 1.2, 0.6, -0.8]);
+    const inner = burstPolygon(25, 25, 9, 14, 6.5, [0.8, -1, 1.4, 0, -0.8, 1, -1.2, 0.4, 0]);
+    return `<svg viewBox="0 0 50 50" preserveAspectRatio="xMidYMid meet" style="${style}">`
+      + `<polygon points="${outer}" fill="#FF7A3C"${op('.38')} stroke="#17304F" stroke-width="2" stroke-linejoin="round"/>`
+      + `<polygon points="${inner}" fill="#FFD93D"${op('.55')}/>`
+      + `<circle cx="25" cy="25" r="6" fill="#FFF3C4"${op('.92')}/>`
+      + `<circle cx="21.5" cy="21.5" r="2" fill="#fff"${op('.9')}/>`
+      + `<g fill="#FFD93D"${op('.85')} stroke="#17304F" stroke-width="1">`
+      + `<circle cx="41.5" cy="9" r="1.6"/><circle cx="9.5" cy="14" r="1.4"/>`
+      + `<circle cx="12" cy="41" r="1.6"/><circle cx="42" cy="39" r="1.3"/></g></svg>`;
+  };
+
+  /* ═══════════ 棋盘构建（仅预览用；正式游戏有完整状态管理）═══════════ */
+
+  function buildBoard(id, states, ships) {
+    const board = document.getElementById(id);
+    // 所有格子/标签都显式指定行列，船另行显式占位，避免自动布局把格子挤到棋盘外
+    let html = '<div class="lab" style="grid-row:1;grid-column:1"></div>';
+    for (let i = 0; i < 9; i++) html += `<div class="lab" style="grid-row:1;grid-column:${i + 2}">${'ABCDEFGHI'[i]}</div>`;
+    for (let r = 1; r <= 9; r++) {
+      html += `<div class="lab" style="grid-row:${r + 1};grid-column:1">${r}</div>`;
+      for (let c = 1; c <= 9; c++) {
+        html += `<div class="cell ${states[r + ',' + c] || ''}" data-key="${r + ',' + c}" style="grid-row:${r + 1};grid-column:${c + 1}"></div>`;
+      }
+    }
+    board.innerHTML = html;
+
+    // 命中格插入透明底爆炸贴图（挂到棋盘上、船之上；我方海域用"软火"变体——分层半透明透出船体）
+    const soft = id === 'my-grid' ? { soft: true } : null;
+    for (const [rc, cls] of Object.entries(states)) {
+      if (cls !== 'hit') continue;
+      const [r, c] = rc.split(',').map(Number);
+      const boom = document.createElement('div');
+      boom.className = 'boom';
+      boom.style.gridRow = r + 1;
+      boom.style.gridColumn = c + 1;
+      boom.innerHTML = explosionSVG('', soft);
+      board.appendChild(boom);
+    }
+
+    (ships || []).forEach(sh => {
+      const s = SHIPS[sh.key];
+      const el = document.createElement('div');
+      el.className = 'ship ' + sh.dir + (sh.wreck ? ' wreck' : '');
+      el.style.setProperty('--s', s.size);
+      if (sh.dir === 'v') {
+        el.style.gridColumn = sh.c + 1;
+        el.style.gridRow = `${sh.r + 1} / span ${s.size}`;
+      } else {
+        el.style.gridColumn = `${sh.c + 1} / span ${s.size}`;
+        el.style.gridRow = sh.r + 1;
+      }
+      el.innerHTML = shipSVG(sh.key, '');
+      if (sh.wreck) el.innerHTML += '<div class="stamp">击沉！</div>';
+      board.appendChild(el);
+    });
+  }
+
+  function buildFleet(id, deadKeys) {
+    document.getElementById(id).innerHTML = Object.keys(SHIPS).map(k => {
+      const s = SHIPS[k];
+      const wpx = Math.round(26 * s.w / 50);
+      return `<div class="chip ${deadKeys.includes(k) ? 'dead' : ''}">` +
+        shipSVG(k, `height:24px;width:${wpx}px;display:block;`) +
+        `<span>${s.name}·${s.size}</span></div>`;
+    }).join('');
+  }
+
+  /* 敌方海域：未中涟漪 ×6、命中 ×1、击沉巡洋舰（亮残骸） */
+  buildBoard('enemy-grid', {
+    '2,3': 'miss', '3,8': 'miss', '5,5': 'miss',
+    '7,2': 'miss', '8,6': 'miss', '9,9': 'miss',
+    '4,4': 'hit',
+    '6,2': 'sunk', '6,3': 'sunk', '6,4': 'sunk'
+  }, [
+    { key: 'cruiser', r: 6, c: 2, dir: 'h', wreck: true }
+  ]);
+
+  /* 我方海域：5 艘布阵；驱逐舰挨了 2 发 */
+  buildBoard('my-grid', {
+    '6,3': 'hit', '6,4': 'hit'
+  }, [
+    { key: 'carrier',   r: 2, c: 2, dir: 'h' },
+    { key: 'cruiser',   r: 2, c: 9, dir: 'v' },
+    { key: 'destroyer', r: 6, c: 3, dir: 'h' },
+    { key: 'escort',    r: 7, c: 1, dir: 'v' },
+    { key: 'torpedo',   r: 9, c: 7, dir: 'h' }
+  ]);
+
+  buildFleet('enemy-fleet', ['cruiser']);
+  buildFleet('my-fleet', []);
+</script>
+</body>
+</html>

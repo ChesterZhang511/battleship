@@ -1,0 +1,11 @@
+{
+  "name": "battleship-apk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "海战大乱斗 APK 壳（Capacitor + Chaquopy 内嵌 server.py）",
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "海战大乱斗",
+  "short_name": "海战",
+  "description": "卡通海战 1v1：浏览器即开即战，局域网真人对轰",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#35B6E8",
+  "theme_color": "#17304F",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
