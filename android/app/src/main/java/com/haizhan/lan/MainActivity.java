@@ -23,16 +23,20 @@ import java.util.Locale;
 
 /**
  * APK 壳（房主模式）：内嵌 server.py 对战服务 + WebView 指向本机服务（?host=1）。
- * 启动时序（覆写 BridgeActivity.load，期间停留在系统闪屏）：
- *   1. 解包 assets（filesDir/server.py + filesDir/web/，server.ROOT 按 __file__ 推导即指向 filesDir/web）
- *   2. Chaquopy 起 Python，后台线程跑 boot.main()（server.main() 阻塞常驻）
- *   3. 轮询 127.0.0.1:8080 就绪（≤20s，超时也加载并报错——页面会给出可见反馈）
- *   4. super.load() 创建 Bridge/WebView 加载 http://127.0.0.1:8080/?host=1
+ * 启动时序（覆写 BridgeActivity.load）：
+ *   1. 同步创建 Bridge/WebView——必须赶在 Activity 进入 STARTED 之前（Capacitor 7 在
+ *      RESUMED 后 registerForActivityResult 会抛 IllegalStateException，首版真机崩溃即此因）
+ *   2. 后台解包 assets（filesDir/server.py + filesDir/web/，server.ROOT 按 __file__ 推导即指向 filesDir/web）
+ *   3. Chaquopy 起 Python，后台线程跑 boot.main()（server.main() 阻塞常驻）
+ *   4. 轮询 127.0.0.1:8080 就绪（≤20s）后重载起始页；超时则报错（页面给出可见反馈）
  * 崩溃日志落在 filesDir/crash.txt，供排查。
  */
 public class MainActivity extends BridgeActivity {
 
     private static final int PORT = 8080;
+
+    /** 与 capacitor.config.json 的 server.url 保持一致（服务就绪后由本类重载进游戏） */
+    private static final String START_URL = "http://127.0.0.1:8080/?host=1";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -43,6 +47,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void load() {
         final File filesDir = getFilesDir();
+        // Bridge 必须在 STARTED 前创建：先同步建 Bridge/WebView（首载因服务未起会连接失败，
+        // 属预期），再后台起服务，就绪后重载起始页。
+        loadBridge();
         new Thread(() -> {
             String failure = null;
             try {
@@ -72,7 +79,9 @@ public class MainActivity extends BridgeActivity {
                 if (fatal != null) {
                     Toast.makeText(MainActivity.this, "对战服务启动失败：" + fatal, Toast.LENGTH_LONG).show();
                 }
-                loadBridge();
+                if (bridge != null && bridge.getWebView() != null) {
+                    bridge.getWebView().loadUrl(START_URL);
+                }
             });
         }, "battleship-boot").start();
     }

@@ -28,10 +28,18 @@ android {
     }
 }
 
+// 构建机的 Python 3.11（Chaquopy 要求与 version 同号）。优先级：-PbuildPython=… > local.properties 的 buildPython= > 原 Windows 路径
+// （local.properties 不入库，Mac/Linux 机器在自己那份里写 buildPython=/path/to/python3.11 即可）
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+def buildPythonCmd = findProperty("buildPython") ?: localProps.getProperty("buildPython")
+        ?: "C:/Users/67087/AppData/Local/Programs/Python/Python311/python.exe"
+
 chaquopy {
     defaultConfig {
         version "3.11"
-        buildPython "C:/Users/67087/AppData/Local/Programs/Python/Python311/python.exe"
+        buildPython buildPythonCmd
     }
     // python 源码目录用默认 src/main/python（boot.py 启动器在里面）；
     // server.py 与 web/ 走 assets（构建时由下方 Copy 任务同步，保持项目根单一源）
